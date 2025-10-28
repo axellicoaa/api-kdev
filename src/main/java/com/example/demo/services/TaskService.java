@@ -1,5 +1,13 @@
 package com.example.demo.services;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.dto.TaskResponseId;
 import com.example.demo.dto.TaskResponseName;
@@ -9,12 +17,6 @@ import com.example.demo.models.User;
 import com.example.demo.repositories.ProjectRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UsersRepository;
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class TaskService {
@@ -60,34 +62,40 @@ public class TaskService {
     }
 
     // Crear tarea y devolver con nombres
-    public TaskResponseName createTaskWithNames(TaskRequest req, Authentication auth) {
-        User user = userRepo.findByUsername(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+public TaskResponseName createTaskWithNames(TaskRequest req, Authentication auth) {
+    User user = userRepo.findByUsername(auth.getName())
+            .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Project project = projectRepo.findById(req.getProjectId())
-                .orElseThrow(() -> new RuntimeException("Project not found"));
+    Project project = projectRepo.findById(req.getProjectId())
+            .orElseThrow(() -> new RuntimeException("Project not found"));
 
-        Task t = new Task();
-        t.setTitle(req.getTitle());
-        t.setDescription(req.getDescription());
-        t.setStatus(req.getStatus());
-        t.setDueDate(req.getDueDate());
-        t.setCreatedAt(LocalDateTime.now());
-        t.setAssignedTo(user);
-        t.setProject(project);
+    // 🚨 Validación: no permitir fechas pasadas
+if (req.getDueDate().isBefore(LocalDate.now())) {
+    throw new RuntimeException("La fecha de vencimiento no puede ser en el pasado");
+}
 
-        taskRepo.save(t);
+    Task t = new Task();
+    t.setTitle(req.getTitle());
+    t.setDescription(req.getDescription());
+    t.setStatus(req.getStatus());
+    t.setDueDate(req.getDueDate());
+    t.setCreatedAt(LocalDateTime.now());
+    t.setAssignedTo(user);
+    t.setProject(project);
 
-        return new TaskResponseName(
-                t.getId(),
-                t.getTitle(),
-                t.getDescription(),
-                t.getStatus(),
-                t.getDueDate(),
-                t.getCreatedAt(),
-                project.getName(),
-                user.getUsername());
-    }
+    taskRepo.save(t);
+
+    return new TaskResponseName(
+            t.getId(),
+            t.getTitle(),
+            t.getDescription(),
+            t.getStatus(),
+            t.getDueDate(),
+            t.getCreatedAt(),
+            project.getName(),
+            user.getUsername());
+}
+
 
     // Listar tareas con IDs
     public List<TaskResponseId> getMyTasksWithIds(Authentication auth) {
@@ -136,6 +144,9 @@ public class TaskService {
         if (!task.getAssignedTo().getUsername().equals(auth.getName())) {
             throw new RuntimeException("No tienes permiso para actualizar esta tarea");
         }
+        if (req.getDueDate().isBefore(LocalDate.now())) {
+    throw new RuntimeException("La fecha de vencimiento no puede ser en el pasado");
+}
 
         task.setTitle(req.getTitle());
         task.setDescription(req.getDescription());
@@ -162,6 +173,9 @@ public class TaskService {
         if (!task.getAssignedTo().getUsername().equals(auth.getName())) {
             throw new RuntimeException("No tienes permiso para actualizar esta tarea");
         }
+        if (req.getDueDate().isBefore(LocalDate.now())) {
+    throw new RuntimeException("La fecha de vencimiento no puede ser en el pasado");
+}
 
         task.setTitle(req.getTitle());
         task.setDescription(req.getDescription());
